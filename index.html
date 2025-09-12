@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>随便写博客</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f9f9f9;
+      color: #333;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+    }
+    header h1 {
+      margin: 0;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: 3fr 1fr;
+      gap: 1rem;
+    }
+    .post {
+      background: #fff;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      border: 1px solid #eee;
+    }
+    .post h2 {
+      margin-top: 0;
+      cursor: pointer;
+      color: #0077cc;
+    }
+    .sidebar {
+      background: #fff;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid #eee;
+      height: fit-content;
+    }
+    .tags button {
+      margin: 0.2rem;
+      padding: 0.3rem 0.6rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #f3f3f3;
+      cursor: pointer;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.8rem;
+      color: #666;
+    }
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      visibility: hidden;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 8px;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal.show {
+      visibility: visible;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>随便写博客</h1>
+    <input type="text" id="search" placeholder="搜索文章...">
+  </header>
+
+  <div class="container">
+    <main id="posts"></main>
+    <aside class="sidebar">
+      <h3>标签</h3>
+      <div class="tags" id="tags"></div>
+    </aside>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <button onclick="closeModal()">关闭</button>
+      <h2 id="modal-title"></h2>
+      <div id="modal-meta" style="font-size:0.8rem;color:#666;"></div>
+      <p id="modal-body"></p>
+    </div>
+  </div>
+
+  <footer>
+    © <span id="year"></span> 随便博客
+  </footer>
+
+  <script>
+    const posts = [
+      {
+        id: 1,
+        title: "从 0 到 1：我的技术栈演进",
+        date: "2025-09-01",
+        tags: ["前端", "工程"],
+        excerpt: "分享我这几年在前端、移动端和后端之间切换时的心得。",
+        content: "这是一篇示例文章的正文。...",
+      },
+      {
+        id: 2,
+        title: "性能优化：一次关键的内存泄露排查",
+        date: "2025-08-18",
+        tags: ["性能", "排查"],
+        excerpt: "记录一次定位内存泄露并最终修复的步骤。",
+        content: "回溯堆栈、分析快照、复现场景是关键。...",
+      },
+      {
+        id: 3,
+        title: "产品思考：如何做一个让用户愿意付费的小工具",
+        date: "2025-07-05",
+        tags: ["产品", "副业"],
+        excerpt: "谈谈从 idea 到付费转化的路径。",
+        content: "以 MVP 思想为核心，优先验证付费意愿。...",
+      },
+    ];
+
+    const postsEl = document.getElementById("posts");
+    const tagsEl = document.getElementById("tags");
+    const searchEl = document.getElementById("search");
+
+    let currentTag = null;
+
+    function renderPosts() {
+      const query = searchEl.value.toLowerCase();
+      postsEl.innerHTML = "";
+      posts
+        .filter(p => !currentTag || p.tags.includes(currentTag))
+        .filter(p => !query || p.title.toLowerCase().includes(query) || p.excerpt.toLowerCase().includes(query))
+        .forEach(p => {
+          const div = document.createElement("div");
+          div.className = "post";
+          div.innerHTML = `
+            <h2 onclick="openModal(${p.id})">${p.title}</h2>
+            <div style="font-size:0.8rem;color:#666;">${p.date} · ${p.tags.join(' · ')}</div>
+            <p>${p.excerpt}</p>
+          `;
+          postsEl.appendChild(div);
+        });
+    }
+
+    function renderTags() {
+      const allTags = new Set();
+      posts.forEach(p => p.tags.forEach(t => allTags.add(t)));
+      tagsEl.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.textContent = "全部";
+      allBtn.onclick = () => { currentTag = null; renderPosts(); };
+      tagsEl.appendChild(allBtn);
+      allTags.forEach(t => {
+        const btn = document.createElement("button");
+        btn.textContent = t;
+        btn.onclick = () => { currentTag = t; renderPosts(); };
+        tagsEl.appendChild(btn);
+      });
+    }
+
+    function openModal(id) {
+      const post = posts.find(p => p.id === id);
+      document.getElementById("modal-title").textContent = post.title;
+      document.getElementById("modal-meta").textContent = `${post.date} · ${post.tags.join(' · ')}`;
+      document.getElementById("modal-body").textContent = post.content;
+      document.getElementById("modal").classList.add("show");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("show");
+    }
+
+    searchEl.addEventListener("input", renderPosts);
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    renderTags();
+    renderPosts();
+  </script>
+</body>
+</html>
